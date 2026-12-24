@@ -95,3 +95,45 @@ def plot_fuelcons(t_min, p_dg_per, n_active, sfoc_func, outdir, stem: str = ""):
     fig.tight_layout()
     fig.savefig(os.path.join(outdir, f"{stem}fuel_consumption.png"), dpi=200)
     plt.close(fig)
+
+def plot_thesis_sizing_map(output_dir):
+    """Draw the thesis sizing formulation without running the optimiser."""
+    from pathlib import Path
+    from matplotlib.patches import FancyBboxPatch
+
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    with plt.rc_context({'font.family': 'serif', 'font.size': 9, 'pdf.fonttype': 42}):
+        fig, ax = plt.subplots(figsize=(7, 4.4))
+        ax.set(xlim=(0, 10), ylim=(0, 10))
+        ax.axis('off')
+
+        def box(x, y, width, height, heading, body, colour):
+            ax.add_patch(FancyBboxPatch((x, y), width, height,
+                                       boxstyle='round,pad=0.08',
+                                       facecolor='white', edgecolor=colour, linewidth=1.3))
+            ax.text(x+width/2, y+height-.25, heading, ha='center', va='top',
+                    weight='bold', color=colour)
+            ax.text(x+width/2, y+height/2-.17, body, ha='center', va='center',
+                    fontsize=8.5, linespacing=1.4)
+
+        def arrow(a, b):
+            ax.annotate('', xy=b, xytext=a,
+                        arrowprops={'arrowstyle': '->', 'lw': 1.1, 'color': '.4',
+                                    'shrinkA': 3, 'shrinkB': 3})
+
+        box(.7, 8.2, 8.6, 1.45, 'Outer design search',
+            'Choose BESS power and energy ratings', '#9a563a')
+        box(.1, 4.45, 4.55, 2.6, 'Inner operational problem',
+            'Known demand over the horizon\nPower balance, SoC bounds and ramps\nMinimum fuel with terminal SoC closure', '#23465b')
+        box(5.35, 4.45, 4.55, 2.6, 'Trajectory evaluation',
+            'Fuel and battery-use indicators\nNominal backup duration and volume\nSame selected trajectory for all indicators', '#247d79')
+        box(.7, 1.05, 8.6, 2.1, 'Design comparison',
+            'Orient each objective and retain nondominated candidates\nState the rule used to select a design\nCompare only compatible demand and operational assumptions', '#5e537e')
+        arrow((2.4, 8.2), (2.4, 7.05))
+        arrow((4.65, 5.7), (5.35, 5.7))
+        arrow((7.6, 4.45), (7.6, 3.15))
+        fig.subplots_adjust(left=.015, right=.985, bottom=.015, top=.985)
+        for suffix in ['pdf', 'png']:
+            fig.savefig(output_dir / ('thesis_sizing_map.' + suffix), dpi=300)
+        plt.close(fig)
